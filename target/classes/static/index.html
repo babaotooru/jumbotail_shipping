@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jumbotail Shipping Estimator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            padding: 20px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-button {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px 20px;
+            background: white;
+            border: none;
+            border-radius: 10px 10px 0 0;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            color: #667eea;
+            transition: all 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .tab-button:hover {
+            background: #f0f0f0;
+            transform: translateY(-2px);
+        }
+
+        .tab-button.active {
+            background: white;
+            color: #764ba2;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 0 10px 10px 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .form-group select,
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-group select:focus,
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .result h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .result-item {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+        }
+
+        .result-item strong {
+            color: #764ba2;
+            display: inline-block;
+            min-width: 200px;
+        }
+
+        .error {
+            background: #fee;
+            border-left-color: #f00;
+            color: #c00;
+        }
+
+        .error h3 {
+            color: #c00;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .data-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .data-card h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .data-card p {
+            margin: 5px 0;
+            color: #666;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #2196f3;
+        }
+
+        .info-box h4 {
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+            color: #555;
+        }
+
+        .info-box li {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚚 Jumbotail Shipping Estimator</h1>
+            <p>B2B E-Commerce Shipping Charge Calculator for Kirana Stores</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-button active" onclick="showTab('nearest-warehouse')">Find Nearest Warehouse</button>
+            <button class="tab-button" onclick="showTab('shipping-charge')">Calculate Shipping Charge</button>
+            <button class="tab-button" onclick="showTab('combined')">Combined Calculation</button>
+            <button class="tab-button" onclick="showTab('data')">View Data</button>
+        </div>
+
+        <!-- Nearest Warehouse Tab -->
+        <div id="nearest-warehouse" class="tab-content active">
+            <div class="info-box">
+                <h4>📦 Find Nearest Warehouse</h4>
+                <p>Enter a seller ID to find the closest warehouse where they should drop off their products.</p>
+            </div>
+            <form id="warehouse-form">
+                <div class="form-group">
+                    <label for="seller-id-warehouse">Seller ID:</label>
+                    <select id="seller-id-warehouse" required>
+                        <option value="">Select Seller...</option>
+                        <option value="1">1 - Nestle India</option>
+                        <option value="2">2 - Rice Traders Co</option>
+                        <option value="3">3 - Sugar Mills India</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">Find Nearest Warehouse</button>
+            </form>
+            <div id="warehouse-result" class="result"></div>
+        </div>
+
+        <!-- Shipping Charge Tab -->
+        <div id="shipping-charge" class="tab-content">
+            <div class="info-box">
+                <h4>💰 Calculate Shipping Charge</h4>
+                <p>Calculate shipping cost from a warehouse to a customer for a specific product.</p>
+            </div>
+            <form id="shipping-form">
+                <div class="form-group">
+                    <label for="warehouse-id">Warehouse ID:</label>
+                    <select id="warehouse-id" required>
+                        <option value="">Select Warehouse...</option>
+                        <option value="1">1 - BLR_Warehouse</option>
+                        <option value="2">2 - MUMB_Warehouse</option>
+                        <option value="3">3 - DEL_Warehouse</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="customer-id">Customer ID:</label>
+                    <select id="customer-id" required>
+                        <option value="">Select Customer...</option>
+                        <option value="1">1 - Shree Kirana Store</option>
+                        <option value="2">2 - Andheri Mini Mart</option>
+                        <option value="3">3 - Raj General Store</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="product-id">Product ID:</label>
+                    <select id="product-id" required>
+                        <option value="">Select Product...</option>
+                        <option value="1">1 - Maggie 500g Packet</option>
+                        <option value="2">2 - Rice Bag 10Kg</option>
+                        <option value="3">3 - Sugar Bag 25Kg</option>
+                        <option value="4">4 - Maggie 200g Packet</option>
+                        <option value="5">5 - Toor Dal 5Kg</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="delivery-speed">Delivery Speed:</label>
+                    <select id="delivery-speed" required>
+                        <option value="">Select Speed...</option>
+                        <option value="STANDARD">STANDARD</option>
+                        <option value="EXPRESS">EXPRESS</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">Calculate Shipping Charge</button>
+            </form>
+            <div id="shipping-result" class="result"></div>
+        </div>
+
+        <!-- Combined Calculation Tab -->
+        <div id="combined" class="tab-content">
+            <div class="info-box">
+                <h4>🔄 Combined Calculation</h4>
+                <p>All-in-one calculation: finds nearest warehouse for seller and computes full shipping to customer.</p>
+            </div>
+            <form id="combined-form">
+                <div class="form-group">
+                    <label for="seller-id-combined">Seller ID:</label>
+                    <select id="seller-id-combined" required>
+                        <option value="">Select Seller...</option>
+                        <option value="1">1 - Nestle India</option>
+                        <option value="2">2 - Rice Traders Co</option>
+                        <option value="3">3 - Sugar Mills India</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="product-id-combined">Product ID:</label>
+                    <select id="product-id-combined" required>
+                        <option value="">Select Product...</option>
+                        <option value="1">1 - Maggie 500g Packet</option>
+                        <option value="2">2 - Rice Bag 10Kg</option>
+                        <option value="3">3 - Sugar Bag 25Kg</option>
+                        <option value="4">4 - Maggie 200g Packet</option>
+                        <option value="5">5 - Toor Dal 5Kg</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="customer-id-combined">Customer ID:</label>
+                    <select id="customer-id-combined" required>
+                        <option value="">Select Customer...</option>
+                        <option value="1">1 - Shree Kirana Store</option>
+                        <option value="2">2 - Andheri Mini Mart</option>
+                        <option value="3">3 - Raj General Store</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="delivery-speed-combined">Delivery Speed:</label>
+                    <select id="delivery-speed-combined" required>
+                        <option value="">Select Speed...</option>
+                        <option value="STANDARD">STANDARD</option>
+                        <option value="EXPRESS">EXPRESS</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">Calculate Complete Shipping</button>
+            </form>
+            <div id="combined-result" class="result"></div>
+        </div>
+
+        <!-- Data View Tab -->
+        <div id="data" class="tab-content">
+            <div class="info-box">
+                <h4>📊 Available Data</h4>
+                <p>View all customers, sellers, products, and warehouses in the system.</p>
+            </div>
+            <div class="data-grid">
+                <div class="data-card">
+                    <h4>Customers (Kirana Stores)</h4>
+                    <p><strong>1.</strong> Shree Kirana Store<br>Location: 11.232, 23.445495</p>
+                    <p><strong>2.</strong> Andheri Mini Mart<br>Location: 17.232, 33.445495</p>
+                    <p><strong>3.</strong> Raj General Store<br>Location: 19.076, 72.877</p>
+                </div>
+                <div class="data-card">
+                    <h4>Sellers</h4>
+                    <p><strong>1.</strong> Nestle India<br>Bangalore</p>
+                    <p><strong>2.</strong> Rice Traders Co<br>Chennai</p>
+                    <p><strong>3.</strong> Sugar Mills India<br>Pune</p>
+                </div>
+                <div class="data-card">
+                    <h4>Products</h4>
+                    <p><strong>1.</strong> Maggie 500g Packet (0.5 kg, Rs 10)</p>
+                    <p><strong>2.</strong> Rice Bag 10Kg (10 kg, Rs 500)</p>
+                    <p><strong>3.</strong> Sugar Bag 25Kg (25 kg, Rs 700)</p>
+                    <p><strong>4.</strong> Maggie 200g Packet (0.2 kg, Rs 5)</p>
+                    <p><strong>5.</strong> Toor Dal 5Kg (5 kg, Rs 300)</p>
+                </div>
+                <div class="data-card">
+                    <h4>Warehouses</h4>
+                    <p><strong>1.</strong> BLR_Warehouse<br>12.99999, 37.923273</p>
+                    <p><strong>2.</strong> MUMB_Warehouse<br>11.99999, 27.923273</p>
+                    <p><strong>3.</strong> DEL_Warehouse<br>28.70406, 77.10249</p>
+                </div>
+            </div>
+            <div class="info-box" style="margin-top: 20px;">
+                <h4>📋 Transport Modes & Rates</h4>
+                <ul>
+                    <li><strong>Mini Van:</strong> 0-100 km → Rs 3/km/kg</li>
+                    <li><strong>Truck:</strong> 100-500 km → Rs 2/km/kg</li>
+                    <li><strong>Aeroplane:</strong> 500+ km → Rs 1/km/kg</li>
+                </ul>
+                <h4 style="margin-top: 15px;">⚡ Delivery Speed</h4>
+                <ul>
+                    <li><strong>STANDARD:</strong> Rs 10 flat charge</li>
+                    <li><strong>EXPRESS:</strong> Rs 10 flat + Rs 1.2/kg extra</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080/api/v1';
+
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Nearest Warehouse Form
+        document.getElementById('warehouse-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const sellerId = document.getElementById('seller-id-warehouse').value;
+            const resultDiv = document.getElementById('warehouse-result');
+            
+            resultDiv.innerHTML = '<div class="loading"></div> Loading...';
+            resultDiv.classList.add('show');
+            resultDiv.classList.remove('error');
+
+            try {
+                const response = await fetch(`${API_BASE}/warehouse/nearest?sellerId=${sellerId}`);
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Error fetching warehouse');
+                }
+
+                resultDiv.innerHTML = `
+                    <h3>✅ Nearest Warehouse Found</h3>
+                    <div class="result-item">
+                        <strong>Warehouse ID:</strong> ${data.warehouseId}
+                    </div>
+                    <div class="result-item">
+                        <strong>Warehouse Name:</strong> ${data.warehouseName}
+                    </div>
+                    <div class="result-item">
+                        <strong>Location:</strong> Lat: ${data.warehouseLocation.lat}, Lng: ${data.warehouseLocation.lng}
+                    </div>
+                    <div class="result-item">
+                        <strong>Distance from Seller:</strong> ${data.distanceFromSellerKm.toFixed(2)} km
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.classList.add('error');
+                resultDiv.innerHTML = `
+                    <h3>❌ Error</h3>
+                    <p>${error.message}</p>
+                `;
+            }
+        });
+
+        // Shipping Charge Form
+        document.getElementById('shipping-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const warehouseId = document.getElementById('warehouse-id').value;
+            const customerId = document.getElementById('customer-id').value;
+            const productId = document.getElementById('product-id').value;
+            const deliverySpeed = document.getElementById('delivery-speed').value;
+            const resultDiv = document.getElementById('shipping-result');
+            
+            resultDiv.innerHTML = '<div class="loading"></div> Calculating...';
+            resultDiv.classList.add('show');
+            resultDiv.classList.remove('error');
+
+            try {
+                const url = `${API_BASE}/shipping-charge?warehouseId=${warehouseId}&customerId=${customerId}&productId=${productId}&deliverySpeed=${deliverySpeed}`;
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Error calculating shipping charge');
+                }
+
+                resultDiv.innerHTML = `
+                    <h3>💰 Shipping Charge Calculated</h3>
+                    <div class="result-item">
+                        <strong>Total Shipping Charge:</strong> ₹${data.shippingCharge.toFixed(2)}
+                    </div>
+                    <div class="result-item">
+                        <strong>Transport Mode:</strong> ${data.breakdown.transportMode}
+                    </div>
+                    <div class="result-item">
+                        <strong>Distance:</strong> ${data.breakdown.distanceKm.toFixed(2)} km
+                    </div>
+                    <div class="result-item">
+                        <strong>Weight:</strong> ${data.breakdown.weightKg} kg
+                    </div>
+                    <div class="result-item">
+                        <strong>Flat Courier Charge:</strong> ₹${data.breakdown.flatCourierCharge.toFixed(2)}
+                    </div>
+                    <div class="result-item">
+                        <strong>Distance Charge:</strong> ₹${data.breakdown.distanceCharge.toFixed(2)}
+                    </div>
+                    <div class="result-item">
+                        <strong>Express Charge:</strong> ₹${data.breakdown.expressCharge.toFixed(2)}
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.classList.add('error');
+                resultDiv.innerHTML = `
+                    <h3>❌ Error</h3>
+                    <p>${error.message}</p>
+                `;
+            }
+        });
+
+        // Combined Calculation Form
+        document.getElementById('combined-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const sellerId = document.getElementById('seller-id-combined').value;
+            const productId = document.getElementById('product-id-combined').value;
+            const customerId = document.getElementById('customer-id-combined').value;
+            const deliverySpeed = document.getElementById('delivery-speed-combined').value;
+            const resultDiv = document.getElementById('combined-result');
+            
+            resultDiv.innerHTML = '<div class="loading"></div> Processing...';
+            resultDiv.classList.add('show');
+            resultDiv.classList.remove('error');
+
+            try {
+                const response = await fetch(`${API_BASE}/shipping-charge/calculate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        sellerId: parseInt(sellerId),
+                        productId: parseInt(productId),
+                        customerId: parseInt(customerId),
+                        deliverySpeed: deliverySpeed
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Error calculating shipping charge');
+                }
+
+                resultDiv.innerHTML = `
+                    <h3>✅ Complete Shipping Calculation</h3>
+                    <div class="result-item">
+                        <strong>Total Shipping Charge:</strong> ₹${data.shippingCharge.toFixed(2)}
+                    </div>
+                    <h4 style="margin-top: 20px; color: #667eea;">Nearest Warehouse:</h4>
+                    <div class="result-item">
+                        <strong>Warehouse ID:</strong> ${data.nearestWarehouse.warehouseId}
+                    </div>
+                    <div class="result-item">
+                        <strong>Warehouse Name:</strong> ${data.nearestWarehouse.warehouseName}
+                    </div>
+                    <div class="result-item">
+                        <strong>Distance from Seller:</strong> ${data.nearestWarehouse.distanceFromSellerKm.toFixed(2)} km
+                    </div>
+                    <h4 style="margin-top: 20px; color: #667eea;">Charge Breakdown:</h4>
+                    <div class="result-item">
+                        <strong>Transport Mode:</strong> ${data.breakdown.transportMode}
+                    </div>
+                    <div class="result-item">
+                        <strong>Distance:</strong> ${data.breakdown.distanceKm.toFixed(2)} km
+                    </div>
+                    <div class="result-item">
+                        <strong>Weight:</strong> ${data.breakdown.weightKg} kg
+                    </div>
+                    <div class="result-item">
+                        <strong>Flat Courier Charge:</strong> ₹${data.breakdown.flatCourierCharge.toFixed(2)}
+                    </div>
+                    <div class="result-item">
+                        <strong>Distance Charge:</strong> ₹${data.breakdown.distanceCharge.toFixed(2)}
+                    </div>
+                    <div class="result-item">
+                        <strong>Express Charge:</strong> ₹${data.breakdown.expressCharge.toFixed(2)}
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.classList.add('error');
+                resultDiv.innerHTML = `
+                    <h3>❌ Error</h3>
+                    <p>${error.message}</p>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>
+
